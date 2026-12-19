@@ -1,0 +1,50 @@
+[hidden] {display:none!important}
+:root {--page-max:1040px;--text-tertiary:#60758a;--text-secondary:#526c84;--accent:#256ab2}
+body {min-height:100vh}
+main {display:grid;gap:22px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.hero {padding:22px 0 36px}
+.hero__subtitle {font-size:16px}
+fieldset {border:0;padding:0;margin:0;min-width:0}
+button,.plain,summary {cursor:pointer}
+button:disabled {opacity:.55;cursor:wait}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bar,.section-head,.note-head {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.bar .text-input {margin:0;flex:1;min-width:140px}
+.bar .button-secondary,.button-secondary {margin:0;justify-content:center}
+.cta {min-height:46px;justify-content:center}
+.plain,.tag {border:none;background:none;padding:4px;color:var(--accent-deep)}
+.plain:hover {text-decoration:underline}
+.tag {padding:4px 10px;font-size:13px;border-radius:10px;background:var(--accent-soft)}
+#upload {margin-bottom:16px}
+#file {max-width:100%;font:inherit}
+#message:not(:empty),#engine {margin-top:12px}
+#message {color:var(--accent-deep)}
+#message.error,.delete {color:#98392f}
+.section-head {justify-content:space-between;margin:22px 0 8px;border-top:1px solid var(--border);padding-top:18px}
+.note {padding:18px 0;border-top:1px solid var(--border)}
+.note:last-child {padding-bottom:0}
+.note-head {justify-content:space-between;margin-bottom:10px}
+.note-head h3 {font-size:17px}
+.note p,#answer p {white-space:pre-wrap;line-height:1.85;margin:10px 0}
+.note p,details {color:#38546e}
+details {margin:12px 0}
+summary {color:var(--accent-deep)}
+.note .bar {gap:8px;margin-top:12px}
+#more {margin-top:20px}
+#list:empty {display:none}
+.empty {padding:24px 0;text-align:center;color:var(--text-secondary)}
+footer {text-align:center;font-size:13px;color:var(--text-secondary)}
+.note, .rag-result {scroll-margin-top:20px}
+:target {background:var(--accent-softer)}
+@media(max-width:640px) {
+  .pair {grid-template-columns:1fr;gap:0}
+  .hero {padding:12px 0 20px}
+  .hero__subtitle {font-size:14px}
+  .mode-switch {display:flex}
+  .mode {font-size:13px}
+  .bar .text-input {flex-basis:100%}
+  #lookup .button-secondary,#save {flex:auto}
+  .topbar {flex-direction:row;align-items:center;flex-wrap:wrap}
+  .brand__tagline {display:none}
+  .service {font-size:11px;padding:4px 8px}
+}

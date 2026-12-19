@@ -1,0 +1,74 @@
+/* AI Learning Box design tokens -------------------------------------------
+   Palette direction: moon blue / snow blue / stream blue / glacier white.
+   Every colour, radius, shadow and duration used by the UI lives here.
+   Components must not hard-code colours.
+   ------------------------------------------------------------------------ */
+
+:root {
+  /* surfaces — glacier white with a faint mist blue */
+  --bg: #f4f8fc;
+  --bg-tint: #f2f7fc;
+  --surface: #ffffff;
+  --surface-sunken: #f8fbfe;
+  --surface-translucent: rgba(255, 255, 255, 0.72);
+
+  /* blues */
+  --moon-blue: #dceaf8;
+  --snow-blue: #bdd7ef;
+  --stream-blue: #78aedd;
+  --accent: #347fd5;
+  --accent-deep: #225f9f;
+  --accent-soft: rgba(52, 127, 213, 0.08);
+  --accent-softer: rgba(52, 127, 213, 0.045);
+  --accent-ring: rgba(52, 127, 213, 0.2);
+
+  /* text */
+  --text-primary: #12263d;
+  --text-secondary: #657b91;
+  --text-tertiary: #8ea2b5;
+
+  /* lines */
+  --border: rgba(65, 105, 145, 0.12);
+  --border-strong: rgba(65, 105, 145, 0.2);
+
+  /* status — low saturation only */
+  --success: #3f8f6b;
+  --success-soft: rgba(63, 143, 107, 0.1);
+  --danger: #b25b4b;
+  --danger-soft: rgba(178, 91, 75, 0.1);
+  --warning: #a9853c;
+  --warning-soft: rgba(169, 133, 60, 0.12);
+
+  /* radii */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* elevation — two levels only */
+  --shadow-hairline: 0 1px 2px rgba(18, 38, 61, 0.04);
+  --shadow-card: 0 1px 2px rgba(18, 38, 61, 0.04), 0 14px 34px rgba(18, 38, 61, 0.05);
+  --shadow-pop: 0 1px 2px rgba(18, 38, 61, 0.06), 0 10px 24px rgba(18, 38, 61, 0.07);
+
+  /* type */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Microsoft YaHei", "PingFang SC", Roboto, sans-serif;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --title-hero: clamp(36px, 4vw, 52px);
+
+  /* motion */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+
+  /* layout */
+  --page-max: 1240px;
+  --gutter: 32px;
+}
