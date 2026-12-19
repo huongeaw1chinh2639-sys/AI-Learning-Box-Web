@@ -131,6 +131,41 @@ async function remove(note) {
     message("已删除。");
   } catch { alert("删除失败，请重试。"); }
 }
+let pending = null;
+function launchDesktop(note = null) {
+  if (!$("port").value || !$("port").checkValidity()) {
+    $("desktop").open = true;
+    $("port").focus();
+    message("请填写启动窗口显示的端口（8765 至 8775）。", true);
+    return;
+  }
+  const origin = "http://127.0.0.1:" + $("port").valueAsNumber;
+  const tab = window.open(origin + (note ? "/#draft" : "/#media"), "_blank");
+  if (!tab) {
+    alert("请允许此站点打开本机版窗口。");
+    return;
+  }
+  if (!note) return;
+  pending = {origin, tab, note};
+  setTimeout(() => {
+    if (pending?.tab !== tab) return;
+    pending = null;
+    $("desktop").open = true;
+    $("desktop").scrollIntoView();
+    message("未连接到本机版，请先运行启动器并核对端口。没有发送笔记。", true);
+  }, 12000);
+}
+
+window.addEventListener("message", event => {
+  if (!pending || event.origin !== pending.origin || event.source !== pending.tab ||
+      event.data?.kind !== "learning-box-ready") return;
+  const {title, body, url} = pending.note;
+  pending.tab.postMessage({kind:"learning-box-draft", title, body, url}, pending.origin);
+  pending = null;
+  message("草稿已交给本机版，请在新窗口确认收录。");
+});
+$("media").onclick = () => launchDesktop();
+
 function card(note) {
   const node = el("article", null, "note");
   node.id = "note-" + note.id;
@@ -151,6 +186,20 @@ function card(note) {
     const link = el("a", "打开来源 ↗", "plain");
     link.href = note.url; link.target = "_blank"; link.rel = "noreferrer";
     actions.append(link);
+  }
+  if (note.notion) {
+    const link = el("a", "在 Notion 打开 ↗", "plain");
+    link.href = note.notion;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    actions.append(link);
+  } else {
+    actions.append(button("同步至 Notion", () => {
+      if (note.body.length > 20000) {
+        alert("本机版每条最多收录 2 万字，请分段处理。"); return;
+      }
+      if (confirm("将这条笔记交给本机版？请先运行 start_ai_learning_box.bat，在新窗口确认收录后才会写入 Notion。")) launchDesktop(note);
+    }));
   }
   actions.append(button("编辑", () => edit(note)), button("删除", () => remove(note), "plain delete"));
   node.append(actions);
@@ -275,6 +324,9 @@ $("json").onchange = async event => {
     const rows = [];
     for (const raw of data.notes) {
       const note = createNote(raw);
+      if (typeof raw.notion === "string" && /^https:\/\/app\.notion\.com\/p\/[a-f0-9]{32}$/.test(raw.notion)) {
+        note.notion = raw.notion;
+      }
       if (Number.isSafeInteger(raw.time) && raw.time > 0 && raw.time < 8640000000000000) note.time = raw.time;
       const key = identity(note);
       if (!known.has(key)) { rows.push(note); known.add(key); }

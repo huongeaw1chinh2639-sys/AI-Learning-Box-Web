@@ -100,6 +100,15 @@
             </fieldset>
           </form>
           <p id="message" role="status"></p>
+          <details id="desktop">
+            <summary>音视频转录与 Notion 同步</summary>
+            <p>在安装了完整版的电脑上双击 start_ai_learning_box.bat，再打开本机版。选取音视频即可转录，或在下方笔记中点击「同步至 Notion」。</p>
+            <p>只会将选中的草稿交给本机版。点击「开始收录」后会调用已配置的 AI 服务，校验通过后同步到 Notion。单条正文上限 2 万字。</p>
+            <div class="bar">
+              <label>本机端口 <input type="number" min="8765" max="8775" value="8766" id="port"></label>
+              <button class="button-secondary" id="media">打开本机转录</button>
+            </div>
+          </details>
         </section>
         <section class="card">
           <div class="card-head">

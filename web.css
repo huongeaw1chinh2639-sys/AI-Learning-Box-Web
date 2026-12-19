@@ -48,3 +48,7 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
   .brand__tagline {display:none}
   .service {font-size:11px;padding:4px 8px}
 }
+
+#desktop {margin:18px 0 0;font-size:13px}
+#desktop p {margin:10px 0}
+#port {width:88px;font:inherit;color:inherit;border:1px solid var(--border-strong);border-radius:8px;padding:6px}
