@@ -8,6 +8,11 @@ fieldset {border:0;padding:0;margin:0;min-width:0}
 button,.plain,summary {cursor:pointer}
 button:disabled {opacity:.55;cursor:wait}
 .pair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair.is-link-mode #url {grid-column:1 / -1;order:-1}
+.pair.is-link-mode #title {grid-column:1 / -1}
+#link-panel {margin:10px 0 12px}
+.link-detect {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px;font-size:13px}
+.upload-media-hint {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13px}
 .bar,.section-head,.note-head {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 .bar .text-input {margin:0;flex:1;min-width:140px}
 .bar .button-secondary,.button-secondary {margin:0;justify-content:center}

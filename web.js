@@ -17,7 +17,7 @@ function message(text, error = false) {
   $("message").textContent = text;
   $("message").classList.toggle("error", error);
 }
-let db, editing = null, notes = [], visible = 10, readVersion = 0, answerVersion = 0;
+let db, editing = null, currentMode = "link", notes = [], visible = 10, readVersion = 0, answerVersion = 0;
 const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("ai-box-web-v1") : null;
 
 function openLibrary() {
@@ -43,37 +43,104 @@ async function refresh(notify = false) {
   resetAnswer();
   render();
 }
+const URL_IN_TEXT = /https?:\/\/[^\s\u4e00-\u9fff\[\]()（）【】<>"']+/i;
+const PLATFORM_RULES = [
+  { match: /(^|\.)bilibili\.com$|(^|\.)b23\.tv$/i, label: "Bilibili", auto: true, note: "支持字幕优先与本地 ASR 语音转录" },
+  { match: /(^|\.)xiaohongshu\.com$|(^|\.)xhslink\.(com|cn)$|(^|\.)xhs\.cn$/i, label: "小红书", auto: true, note: "支持本机独立浏览器读取与视频/图文转录" },
+  { match: /(^|\.)douyin\.com$|(^|\.)iesdouyin\.com$/i, label: "抖音", auto: true, note: "支持本机独立浏览器读取与视频/图文转录" },
+  { match: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i, label: "YouTube", auto: true, note: "实验性支持字幕与本地语音转录" },
+  { match: /(^|\.)mp\.weixin\.qq\.com$/i, label: "公众号", auto: false, note: "公众号正文抓取接入中，建议保存书签或粘贴正文" },
+  { match: /(^|\.)weixin\.qq\.com$/i, label: "视频号", auto: false, note: "视频号自动解析接入中，可下载后用本机音视频转录" },
+];
+
+function extractShareUrl(raw) {
+  const text = (raw || "").trim();
+  if (!text) return "";
+  const hit = text.match(URL_IN_TEXT);
+  return hit ? hit[0].replace(/[。，,、;；]+$/, "") : text;
+}
+
+function updateLinkDetect() {
+  const raw = $("url").value.trim();
+  const chip = $("link-chip");
+  const hint = $("link-hint");
+  if (!raw) {
+    chip.textContent = "自动识别内容来源";
+    chip.className = "detect-chip";
+    hint.textContent = "支持 Bilibili · 小红书 · 抖音 · YouTube（粘贴分享文案自动提取链接）";
+    return;
+  }
+  const extracted = extractShareUrl(raw);
+  try {
+    const parsed = new URL(extracted);
+    if (!/^https?:$/i.test(parsed.protocol)) throw Error("protocol");
+    const host = parsed.hostname.toLowerCase();
+    const rule = PLATFORM_RULES.find(item => item.match.test(host));
+    if (rule) {
+      chip.textContent = "已识别 · " + rule.label;
+      chip.className = "detect-chip " + (rule.auto ? "detect-chip--supported" : "detect-chip--detected_only");
+      hint.textContent = rule.note;
+    } else {
+      chip.textContent = "已识别 · Web (" + host + ")";
+      chip.className = "detect-chip detect-chip--detected_only";
+      hint.textContent = "普通网页可先保存为书签，或粘贴正文收录";
+    }
+  } catch {
+    chip.textContent = "未检测到有效链接";
+    chip.className = "detect-chip";
+    hint.textContent = "请粘贴包含 http:// 或 https:// 的完整链接或分享文案";
+  }
+}
+
+function syncActionButtons() {
+  const isLinkAction = currentMode === "link" && !editing;
+  $("save-bookmark").hidden = !isLinkAction;
+  $("save").textContent = editing ? "保存修改" : (isLinkAction ? "开始链接转录" : "开始收录");
+}
+
 function mode(name) {
+  currentMode = name;
   for (const tab of document.querySelectorAll("[data-mode]")) {
     tab.classList.toggle("is-active", tab.dataset.mode === name);
     tab.setAttribute("aria-pressed", String(tab.dataset.mode === name));
   }
   readVersion++;
+  const isLink = name === "link";
   $("upload").hidden = name !== "file";
-  $("url").required = name === "link";
-  $("url").placeholder = name === "link" ? "粘贴 http 或 https 链接" : "来源链接（可选）";
-  $("body").required = name !== "link";
-  $("body").placeholder = name === "link" ? "可补充正文或感想。仅填链接将保存为书签，不会抓取网页。" :
-    "粘贴文章、视频字幕或课堂笔记，自动提取关键句和标签…";
+  $("link-panel").hidden = !isLink;
+  $("pair").classList.toggle("is-link-mode", isLink);
+  $("title").placeholder = isLink ? "标题（可选，仅保存书签时用）" : "标题（可选）";
+  $("url").required = isLink;
+  $("url").placeholder = isLink
+    ? "粘贴 Bilibili、抖音、小红书、YouTube 链接或完整分享文案…"
+    : "来源链接（可选）";
+  $("body").required = !isLink;
+  $("body").rows = isLink ? 2 : 5;
+  $("body").placeholder = isLink
+    ? "可补充备注或正文（仅保存书签时填写；直接转录链接可留空）"
+    : "粘贴文章、视频字幕或课堂笔记，自动提取关键句和标签…";
+  syncActionButtons();
+  if (isLink) updateLinkDetect();
 }
 document.querySelectorAll("[data-mode]").forEach(tab => tab.onclick = () => mode(tab.dataset.mode));
+$("url").oninput = () => { if (currentMode === "link") updateLinkDetect(); };
 function count() { $("count").textContent = $("body").value.trim().length + " 字"; }
 $("body").oninput = count;
-function resetEditor() {
+function resetEditor(nextMode = currentMode) {
   editing = null;
   $("editor").reset();
   $("cancel").hidden = true;
-  $("save").textContent = "开始收录";
-  mode("note");
+  mode(nextMode);
   count();
 }
 $("cancel").onclick = () => { resetEditor(); message(""); };
 
 function validUrl(value) {
-  if (!value) return "";
+  const cleaned = extractShareUrl(value);
+  if (!cleaned) return "";
   let url;
-  try { url = new URL(value); } catch { throw Error("请检查来源链接。"); }
-  if (!/^https?:\/\//i.test(value) || url.username || url.password || value.length > 4096)
+  try { url = new URL(cleaned); } catch { throw Error("请检查来源链接。"); }
+  if (!/^https?:\/\//i.test(cleaned) || url.username || url.password || cleaned.length > 4096)
     throw Error("请使用不含账号和密码的 http 或 https 链接。");
   return url.href;
 }
@@ -91,8 +158,7 @@ function createNote(raw) {
     tags: custom.length ? custom : tags};
 }
 function identity(note) { return JSON.stringify([note.body, note.url]); }
-$("editor").onsubmit = async event => {
-  event.preventDefault();
+async function saveCurrentNote() {
   $("fields").disabled = true;
   try {
     const note = createNote({title:$("title").value, url:$("url").value,
@@ -103,23 +169,41 @@ $("editor").onsubmit = async event => {
     if (editing) note.id = editing;
     await transact("readwrite", store => store.put(note));
     $("query").value = "";
-    resetEditor();
+    resetEditor(currentMode);
     await refresh(true);
     message("已保存到此浏览器 · " + note.title);
   } catch (err) { message(err instanceof DOMException ? "保存失败，请检查浏览器的存储空间。" : err.message, true); }
   finally { $("fields").disabled = false; }
+}
+$("save-bookmark").onclick = () => saveCurrentNote();
+$("editor").onsubmit = async event => {
+  event.preventDefault();
+  if (currentMode === "link" && !editing) {
+    const raw = $("url").value.trim();
+    try {
+      const url = validUrl(raw);
+      if (!url) throw Error("请先粘贴需要读取和转录的链接或分享文案。");
+      launchTranscribe(url, raw);
+    } catch (err) {
+      message(err.message, true);
+      $("url").focus();
+    }
+    return;
+  }
+  await saveCurrentNote();
 };
 
 function edit(note) {
   if (($("body").value || $("url").value || $("title").value || $("tags").value) &&
       !confirm("放弃当前草稿，编辑这条笔记？")) return;
   editing = note.id;
-  mode(note.url ? "link" : "note");
+  mode(note.url && !note.body ? "link" : "note");
   for (const key of ["title","url","body"]) $(key).value = note[key];
   $("tags").value = note.tags.join("，");
-  $("save").textContent = "保存修改";
+  syncActionButtons();
   $("cancel").hidden = false;
   count(); message("");
+  if (currentMode === "link") updateLinkDetect();
   $("body").focus();
 }
 async function remove(note) {
@@ -131,14 +215,29 @@ async function remove(note) {
     message("已删除。");
   } catch { alert("删除失败，请重试。"); }
 }
-// Only the original site is an allowed sender for the optional desktop companion.
-$("desktop").hidden = location.hostname !== "huongeaw1chinh2639-sys.github.io";
-if ($("desktop").hidden) document.querySelector("footer p:last-child").hidden = true;
+const DESKTOP_HOSTS = new Set([
+  "huongeaw1chinh2639-sys.github.io",
+  "xuexixiang.fizzy-panda-9198.chatgpt.site",
+  "127.0.0.1",
+  "localhost",
+]);
+const desktopAllowed = location.protocol === "file:" || DESKTOP_HOSTS.has(location.hostname);
+$("desktop").hidden = !desktopAllowed;
+if (!desktopAllowed) document.querySelector("footer p:last-child").hidden = true;
 $("enable-desktop").onchange = () => {
   try { localStorage.setItem("alb-desktop", String($("enable-desktop").checked)); } catch {}
   render();
 };
-try { $("enable-desktop").checked = localStorage.getItem("alb-desktop") === "true"; } catch {}
+$("port").onchange = () => {
+  if ($("port").checkValidity()) {
+    try { localStorage.setItem("alb-port", $("port").value); } catch {}
+  }
+};
+try {
+  $("enable-desktop").checked = localStorage.getItem("alb-desktop") === "true";
+  const savedPort = localStorage.getItem("alb-port");
+  if (savedPort && /^87(6[5-9]|7[0-5])$/.test(savedPort)) $("port").value = savedPort;
+} catch {}
 
 $("share").onclick = async () => {
   const url = new URL("./", location.href).href;
@@ -152,39 +251,82 @@ $("share").onclick = async () => {
 };
 
 let pending = null;
-function launchDesktop(note = null) {
+function localOrigin() {
   if (!$("port").value || !$("port").checkValidity()) {
     $("desktop").open = true;
     $("port").focus();
     message("请填写启动窗口显示的端口（8765 至 8775）。", true);
-    return;
+    return null;
   }
-  const origin = "http://127.0.0.1:" + $("port").valueAsNumber;
-  const tab = window.open(origin + (note ? "/#draft" : "/#media"), "_blank");
+  return "http://127.0.0.1:" + $("port").valueAsNumber;
+}
+
+function launchDesktop(note = null, hash = null) {
+  const origin = localOrigin();
+  if (!origin) return;
+  const targetHash = hash || (note ? "/#draft" : "/#media");
+  const tab = window.open(origin + targetHash, "_blank");
   if (!tab) {
     alert("请允许此站点打开本机版窗口。");
     return;
   }
   if (!note) return;
-  pending = {origin, tab, note};
+  pending = {origin, tab, kind: "draft", note};
   setTimeout(() => {
     if (pending?.tab !== tab) return;
     pending = null;
     $("desktop").open = true;
     $("desktop").scrollIntoView();
     message("未连接到本机版，请先运行启动器并核对端口。没有发送笔记。", true);
-  }, 12000);
+  }, 8000);
+}
+
+function launchTranscribe(url, raw) {
+  const origin = localOrigin();
+  if (!origin) return;
+  if (location.protocol === "file:") {
+    navigator.clipboard?.writeText(raw || url).catch(() => {});
+    const tab = window.open(origin + "/", "_blank");
+    if (!tab) {
+      alert("请允许打开本机版窗口。");
+      return;
+    }
+    message("离线 HTML 无法跨窗口自动传参：已打开本机版并尝试复制链接，请直接粘贴开始转录。");
+    return;
+  }
+  const tab = window.open(origin + "/#transcribe", "_blank");
+  if (!tab) {
+    alert("请允许此站点打开本机版窗口，以进入链接转录。");
+    return;
+  }
+  message("正在连接本机服务，准备进入链接转录…");
+  pending = {origin, tab, kind: "transcribe", url, raw: raw || url};
+  setTimeout(() => {
+    if (pending?.tab !== tab) return;
+    pending = null;
+    $("desktop").open = true;
+    $("desktop").scrollIntoView();
+    message("未连接到本机转录服务（" + origin + "）。请先在本机双击 start_ai_learning_box.bat 后重试，或点击「仅保存书签」。", true);
+  }, 8000);
 }
 
 window.addEventListener("message", event => {
   if (!pending || event.origin !== pending.origin || event.source !== pending.tab ||
       event.data?.kind !== "learning-box-ready") return;
+  if (pending.kind === "transcribe") {
+    pending.tab.postMessage({kind:"learning-box-transcribe", url: pending.url, raw: pending.raw}, pending.origin);
+    pending = null;
+    message("已转交给本机完整版，正在新窗口读取并转录链接。");
+    return;
+  }
   const {title, body, url} = pending.note;
   pending.tab.postMessage({kind:"learning-box-draft", title, body, url}, pending.origin);
   pending = null;
   message("草稿已交给本机版，请在新窗口确认收录。");
 });
-$("media").onclick = () => launchDesktop();
+$("media").onclick = () => launchDesktop(null, "/#media");
+$("upload-media").onclick = () => launchDesktop(null, "/#media");
+$("open-local").onclick = () => launchDesktop(null, "/");
 
 function card(note) {
   const node = el("article", null, "note");
@@ -206,6 +348,9 @@ function card(note) {
     const link = el("a", "打开来源", "plain");
     link.href = note.url; link.target = "_blank"; link.rel = "noreferrer";
     actions.append(link);
+    if (desktopAllowed) {
+      actions.append(button("链接转录", () => launchTranscribe(note.url, note.url)));
+    }
   }
   if (note.notion) {
     const link = el("a", "在 Notion 打开", "plain");
@@ -365,6 +510,7 @@ $("json").onchange = async event => {
 $("fields").disabled = $("restore").disabled = $("backup").disabled = true;
 try {
   db = await openLibrary();
+  mode("link");
   await refresh();
   $("fields").disabled = $("restore").disabled = false;
   if (channel) channel.onmessage = () => refresh();

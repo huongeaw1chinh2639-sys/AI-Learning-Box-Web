@@ -1,6 +1,6 @@
 // Cache only the app shell. IndexedDB is independent of this cache.
 const home = self.registration.scope;
-const cacheName = "learning-box-shell-v1-" + home;
+const cacheName = "learning-box-shell-v2-" + home;
 async function remember(response) {
   if (response.ok && response.headers.get("content-type")?.includes("text/html")
       && (await response.clone().text()).includes('id="editor"')) {
@@ -9,9 +9,15 @@ async function remember(response) {
   }
 }
 self.addEventListener("install", event => {
-  event.waitUntil(fetch(home).then(remember).then(() => self.skipWaiting()));
+  event.waitUntil(fetch(home, {cache:"no-cache"}).then(remember).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k.startsWith("learning-box-shell-") && k !== cacheName).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.mode !== "navigate" || request.method !== "GET") return;
