@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 学习箱 · AI Learning Box</title>
+    <meta name="description" content="把笔记、链接和字幕整理成可检索的学习卡片。免登录，内容保存在你自己的浏览器中。">
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./app.css" />
+    <link rel="stylesheet" href="./web.css" />
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <link rel="icon" href="./box.svg">
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2Z" stroke-linejoin="round" />
+              <path d="M4 8.2 12 12.4l8-4.2M12 12.4V20" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">AI Learning Box</span>
+            <span class="brand__tagline">把收藏变成真正可复用的知识</span>
+          </span>
+        </div>
+        <div class="share-bar">
+          <button type="button" class="plain" id="share" aria-live="polite">复制网址</button>
+        <span class="service" id="service-status">
+          <span class="service__dot" aria-hidden="true"></span>
+          <span id="service-status-text">仅保存在此浏览器</span>
+          <span class="service__host" id="service-host"></span>
+        </span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero__atmosphere" aria-hidden="true">
+          <svg viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="ridge-far" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#bdd7ef" stop-opacity="0.5" />
+                <stop offset="100%" stop-color="#dceaf8" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="ridge-mid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9dc4e6" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#e8f1fa" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="ridge-near" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#78aedd" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#f2f7fc" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#ridge-far)"
+              d="M0 258 118 176 208 214 318 132 402 188 512 118 622 182 726 142 846 202 946 158 1064 198 1180 146 1290 194 1440 152V320H0Z"
+            />
+            <path
+              fill="url(#ridge-mid)"
+              d="M0 286 96 236 196 268 300 214 388 252 500 206 604 246 700 214 802 254 906 220 1010 258 1120 222 1236 262 1340 232 1440 266V320H0Z"
+            />
+            <path
+              fill="url(#ridge-near)"
+              d="M0 308 140 292 268 300 402 288 548 298 690 288 836 298 980 290 1124 300 1268 292 1440 302V320H0Z"
+            />
+          </svg>
+        </div>
+        <div class="hero__content">
+          <h1 class="hero__title">AI Learning Box</h1>
+          <p class="hero__subtitle">收录灵感，回到原文，复习你学过的内容。</p>
+        </div>
+      </section>
+
+      <main>
+        <section class="card input-card" aria-label="收录内容">
+          <div class="mode-switch" aria-label="收录方式">
+            <button class="mode is-active" data-mode="note" aria-pressed="true">粘贴内容</button>
+            <button class="mode" data-mode="link" aria-pressed="false">收藏链接</button>
+            <button class="mode" data-mode="file" aria-pressed="false">本地文件</button>
+          </div>
+          <form id="editor">
+            <fieldset id="fields">
+              <div id="upload" hidden>
+                <label class="dropzone" id="drop">
+                  <strong>拖入笔记或字幕，也可以点击选取文件</strong>
+                  <span class="muted">TXT · Markdown · SRT · VTT，UTF-8 编码，最大 2 MB</span>
+                  <input id="file" type="file" accept=".txt,.md,.srt,.vtt">
+                </label>
+              </div>
+              <div class="pair">
+                <input class="text-input" id="title" maxlength="160" placeholder="标题（可选）" aria-label="标题">
+                <input class="text-input" id="url" type="url" placeholder="来源链接（可选）" aria-label="来源链接">
+              </div>
+              <textarea class="text-area" id="body" rows="5" maxlength="100000" aria-label="正文" placeholder="粘贴文章、视频字幕或课堂笔记，自动提取关键句和标签…" required></textarea>
+              <div class="bar">
+                <input class="text-input" id="tags" maxlength="240" aria-label="标签" placeholder="标签，用逗号分隔，留空自动提取">
+                <span id="count" class="muted">0 字</span>
+                <button type="button" class="plain" id="cancel" hidden>取消编辑</button>
+                <button class="cta" id="save" type="submit">开始收录</button>
+              </div>
+            </fieldset>
+          </form>
+          <p id="message" role="status"></p>
+          <details id="desktop">
+            <summary>已安装本机版？连接转录与 Notion</summary>
+            <p>在安装了完整版的电脑上双击 start_ai_learning_box.bat，再打开本机版。选取音视频即可转录，或在下方笔记中点击「同步至 Notion」。</p>
+            <p>只会将选中的草稿交给本机版。点击「开始收录」后会调用已配置的 AI 服务，校验通过后同步到 Notion。单条正文上限 2 万字。</p>
+            <label><input id="enable-desktop" type="checkbox"> 在笔记上显示本机同步按钮</label>
+            <div class="bar">
+              <label>本机端口 <input type="number" min="8765" max="8775" value="8766" id="port"></label>
+              <button class="button-secondary" id="media">打开本机转录</button>
+            </div>
+          </details>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>知识检索</h2>
+            <span class="muted" id="total"></span>
+          </div>
+          <form id="lookup" class="bar">
+            <input id="query" type="search" class="text-input" aria-label="搜索或提问" placeholder="输入关键词搜索，或输入问题后按回车…" maxlength="500">
+            <button class="button-secondary" id="ask">查找答案</button>
+          </form>
+          <p class="muted" id="engine">从笔记中提取相关原句，附上出处。</p>
+          <article id="answer" class="rag-result" role="status" hidden></article>
+          <div class="section-head">
+            <h3 id="heading">最近收录</h3>
+            <div class="bar">
+              <button class="plain" id="backup">导出备份</button>
+              <button class="plain" id="restore">导入备份</button>
+              <input type="file" id="json" accept=".json" hidden>
+            </div>
+          </div>
+          <div id="list"></div>
+          <button class="button-secondary" id="more" hidden>显示更多</button>
+        </section>
+      </main>
+      <footer>
+        <p>笔记保存在当前浏览器中，分享网址不会分享笔记。共用设备请使用独立浏览器配置，换设备或清除数据前请导出备份。</p>
+        <p>视频转写、图片识别、平台采集和 Notion 同步需使用本机完整版。</p>
+      </footer>
+    </div>
+    <script type="module" src="./web.js"></script>
+  </body>
+</html>

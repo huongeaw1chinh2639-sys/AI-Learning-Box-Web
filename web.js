@@ -131,6 +131,26 @@ async function remove(note) {
     message("已删除。");
   } catch { alert("删除失败，请重试。"); }
 }
+// Only the original site is an allowed sender for the optional desktop companion.
+$("desktop").hidden = location.hostname !== "huongeaw1chinh2639-sys.github.io";
+if ($("desktop").hidden) document.querySelector("footer p:last-child").hidden = true;
+$("enable-desktop").onchange = () => {
+  try { localStorage.setItem("alb-desktop", String($("enable-desktop").checked)); } catch {}
+  render();
+};
+try { $("enable-desktop").checked = localStorage.getItem("alb-desktop") === "true"; } catch {}
+
+$("share").onclick = async () => {
+  const url = new URL("./", location.href).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    $("share").textContent = "已复制网址";
+    setTimeout(() => { $("share").textContent = "复制网址"; }, 1800);
+  } catch {
+    prompt("复制网址分享给朋友，笔记不会一起发送。", url);
+  }
+};
+
 let pending = null;
 function launchDesktop(note = null) {
   if (!$("port").value || !$("port").checkValidity()) {
@@ -183,17 +203,17 @@ function card(note) {
     $("query").value = tag; search(); $("query").focus();
   }, "tag"));
   if (note.url) {
-    const link = el("a", "打开来源 ↗", "plain");
+    const link = el("a", "打开来源", "plain");
     link.href = note.url; link.target = "_blank"; link.rel = "noreferrer";
     actions.append(link);
   }
   if (note.notion) {
-    const link = el("a", "在 Notion 打开 ↗", "plain");
+    const link = el("a", "在 Notion 打开", "plain");
     link.href = note.notion;
     link.target = "_blank";
     link.rel = "noreferrer";
     actions.append(link);
-  } else {
+  } else if ($("enable-desktop").checked && !$("desktop").hidden) {
     actions.append(button("同步至 Notion", () => {
       if (note.body.length > 20000) {
         alert("本机版每条最多收录 2 万字，请分段处理。"); return;

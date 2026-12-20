@@ -52,3 +52,15 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
 #desktop {margin:18px 0 0;font-size:13px}
 #desktop p {margin:10px 0}
 #port {width:88px;font:inherit;color:inherit;border:1px solid var(--border-strong);border-radius:8px;padding:6px}
+.share-bar {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+:root {--text-base:1rem;--text-md:.875rem}
+#desktop {font-size:.875rem}
+#desktop label {display:inline-flex;gap:.45rem;align-items:center;margin:4px 0}
+#desktop .bar {margin-top:10px}
+@media(max-width:640px) {
+  .share-bar {gap:6px;font-size:.875rem}
+  .mode {font-size:.875rem}
+  .service {font-size:.75rem}
+  .mode-switch {gap:2px}
+  .topbar {gap:8px}
+}
