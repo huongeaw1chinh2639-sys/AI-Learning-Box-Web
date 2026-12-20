@@ -1,6 +1,6 @@
 // Cache only the app shell. IndexedDB is independent of this cache.
 const home = self.registration.scope;
-const cacheName = "learning-box-shell-v2-" + home;
+const cacheName = "learning-box-shell-v3-" + home;
 async function remember(response) {
   if (response.ok && response.headers.get("content-type")?.includes("text/html")
       && (await response.clone().text()).includes('id="editor"')) {

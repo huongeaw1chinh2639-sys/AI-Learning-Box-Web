@@ -6,7 +6,7 @@
     <title>AI 学习箱 · AI Learning Box</title>
     <meta name="description" content="把笔记、链接和字幕整理成可检索的学习卡片。免登录，内容保存在你自己的浏览器中。">
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rV2ZNqOe1jXttax5qWGNRM6DELkzWvaxVAxLo04p3dY='; style-src 'sha256-IyfMxCfv7fYYKlCA08rVe/OtKSukcJR9DlL/UR/SvTs='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rAwim5ODHbZsHeEJnChVvx93nABg3vqLeNwWhS7qlBM='; style-src 'sha256-yrfj9F4u7Xqklh5/BAAm9Cj9l6MWrcq5unD227YP7n4='; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOSIgZmlsbD0iIzIyNWY5ZiIvPjxwYXRoIGQ9Ik02IDExIDE2IDYgMjYgMTFWMjFMMTYgMjYgNiAyMVpNNiAxMSAxNiAxNiAyNiAxMU0xNiAxNlYyNiIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiLz48L3N2Zz4=">
   <style>:root {
 --bg: #f4f8fc;
@@ -1399,7 +1399,13 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
 .service {font-size:.75rem}
 .mode-switch {gap:2px}
 .topbar {gap:8px}
-}</style>
+}
+#browser-tools {background:var(--accent-softer);padding:12px 16px;border-radius:14px}
+#record-help {margin:8px 0 0;font-size:13px;line-height:1.65}
+#speech-status {margin-top:16px;color:var(--accent-deep)}
+#speech-info {flex:1 1 220px}
+#link-hint, #link-chip, #message {overflow-wrap:anywhere}
+#file {min-width:0}</style>
   </head>
   <body>
     <div class="page">
@@ -1474,12 +1480,12 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
             <fieldset id="fields">
               <div id="upload" hidden>
                 <label class="dropzone" id="drop">
-                  <strong>拖入笔记或字幕，也可以点击选取文件</strong>
-                  <span class="muted">TXT · Markdown · SRT · VTT，UTF-8 编码，最大 2 MB</span>
-                  <input id="file" type="file" accept=".txt,.md,.srt,.vtt">
+                  <strong>拖入音视频、笔记或字幕，或点击选取文件</strong>
+                  <span class="muted">文本或字幕最大 2 MB · 音视频最大 60 MB、10 分钟</span>
+                  <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.webm,.mov,.flac">
                 </label>
                 <div class="upload-media-hint">
-                  <span class="muted">需要转录本地视频 / 音频或识别图片文字？</span>
+                  <span class="muted">中文语音在浏览器中转写，首次加载约 52 MB。长视频和图片请用本机版。</span>
                   <button type="button" class="plain" id="upload-media">打开本机音视频转录</button>
                 </div>
               </div>
@@ -1492,14 +1498,14 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
                   <span class="detect-chip" id="link-chip">自动识别内容来源</span>
                   <span class="muted" id="link-hint">支持 Bilibili · 小红书 · 抖音 · YouTube（粘贴分享文案自动提取链接）</span>
                 </div>
-                <ul class="platform-chips" id="link-platforms" aria-label="支持的平台">
-                  <li class="chip">Bilibili</li>
-                  <li class="chip">小红书</li>
-                  <li class="chip">抖音</li>
-                  <li class="chip">YouTube</li>
-                  <li class="chip">公众号</li>
-                  <li class="chip">Web</li>
-                </ul>
+                <div id="browser-tools">
+                  <div class="bar">
+                    <a id="play-source" class="plain" target="_blank" rel="noreferrer" hidden>打开原视频 ↗</a>
+                    <button type="button" class="button-secondary" id="record-tab" hidden>录制标签页声音</button>
+                    <button type="button" class="plain" id="pick-media">选择音视频文件</button>
+                  </div>
+                  <p class="muted" id="record-help">无需安装。请选择有权转录的视频标签页并勾选「分享标签页音频」。中文转写在本设备完成，首次加载约 52 MB，最长 10 分钟。</p>
+                </div>
               </div>
               <textarea class="text-area" id="body" rows="2" maxlength="100000" aria-label="正文" placeholder="可补充备注或正文（仅保存书签时填写；直接转录链接可留空）"></textarea>
               <div class="bar">
@@ -1511,11 +1517,16 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
               </div>
             </fieldset>
           </form>
+          <div class="bar" id="speech-status" hidden>
+            <span id="speech-info" role="status"></span>
+            <button type="button" class="button-secondary" id="finish-recording" hidden>停止并转录</button>
+            <button type="button" class="plain" id="stop-speech">取消</button>
+          </div>
           <p id="message" role="status"></p>
           <details id="desktop">
             <summary>本机完整版设置（链接转录 / 音视频 ASR / Notion 同步）</summary>
-            <p>公开网页为纯静态版，链接抓取、音视频语音转录和 Notion 同步由你电脑上的本机服务执行。首次使用请先双击 <code>start_ai_learning_box.bat</code> 启动本机服务。</p>
-            <p>在「链接转录」粘贴分享链接并点击「开始链接转录」后，会自动转交给本机版进入转录流程；也可以在下方笔记中点击「同步至 Notion」（单条上限 2 万字）。</p>
+            <p>平台链接自动采集、长视频转录和 Notion 同步需要本机版。已安装的用户请先双击 <code>start_ai_learning_box.bat</code> 启动本机服务。</p>
+            <p>粘贴分享链接后，点击「本机读取并转录」，再在新窗口确认「开始收录」。本机版会调用已配置的 AI 服务，校验通过后同步至 Notion。</p>
             <label><input id="enable-desktop" type="checkbox"> 在笔记上显示「同步至 Notion」按钮</label>
             <div class="bar">
               <label>本机端口 <input type="number" min="8765" max="8775" value="8766" id="port"></label>
@@ -1549,7 +1560,7 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
       </main>
       <footer>
         <p>笔记保存在当前浏览器中，分享网址不会分享笔记。共用设备请使用独立浏览器配置，换设备或清除数据前请导出备份。</p>
-        <p>视频转写、图片识别、平台采集和 Notion 同步需使用本机完整版。</p>
+        <p>平台自动采集、图片识别和 Notion 同步需使用本机完整版。</p>
       </footer>
     </div>
     <script type="module">// Local keyword extraction, sentence ranking and cited passage retrieval.
@@ -1625,6 +1636,172 @@ function message(text, error = false) {
   $("message").textContent = text;
   $("message").classList.toggle("error", error);
 }
+// Request a user-selected browser tab. Only audio enters the recorder.
+function canRecordTab() {
+  return !!navigator.mediaDevices?.getDisplayMedia && !!window.MediaRecorder?.isTypeSupported("audio/webm;codecs=opus");
+}
+async function recordTab(onReady) {
+  let stream, timer;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video:{displaySurface:"browser"}, audio:true, selfBrowserSurface:"exclude",
+      systemAudio:"exclude", surfaceSwitching:"exclude", monitorTypeSurfaces:"exclude"
+    });
+    const video = stream.getVideoTracks()[0];
+    const audio = stream.getAudioTracks()[0];
+    if (video?.getSettings().displaySurface !== "browser" || !audio)
+      throw Error("请选择正在播放作品的浏览器标签页，并勾选「分享标签页音频」。");
+    const rec = new MediaRecorder(new MediaStream([audio]), {mimeType:"audio/webm;codecs=opus"});
+    const chunks = [];
+    await new Promise((resolve,reject) => {
+      function stop() { if (rec.state !== "inactive") rec.stop(); }
+      video.onended = audio.onended = stop;
+      rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = resolve;
+      rec.onerror = () => reject(Error("录音中断，请重试。"));
+      rec.start(1000);
+      timer = setTimeout(stop, 600000);
+      onReady(stop);
+    });
+    if (!chunks.length) throw Error("没有录到声音，请确认视频正在播放。");
+    return new File(chunks, ["标签页录音-",Date.now(),".webm"].join(""), {type:"audio/webm"});
+  } catch (e) {
+    if (e instanceof DOMException) throw Error("未能录音。请允许分享有声音的视频标签页，或选用本地文件。");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    stream?.getTracks().forEach(track => track.stop());
+  }
+}
+
+function directKind(parsed) {
+  if (parsed.protocol !== "https:" || location.protocol === "file:") return "";
+  if (/\.(srt|vtt|txt|md)$/i.test(parsed.pathname)) return "text";
+  return mediaName(parsed.pathname) ? "media" : "";
+}
+function mediaName(name) {
+  return /\.(wav|mp3|mp4|m4a|webm|mov|ogg|aac|flac)$/i.test(name);
+}
+
+const audioLimit = 60 * 1024 * 1024;
+let speechTask = null;
+function setSpeechBusy(busy) {
+  $("speech-status").hidden = !busy;
+  $("fields").disabled = busy || !db;
+  for (const tab of document.querySelectorAll("[data-mode]")) tab.disabled = busy;
+  $("finish-recording").hidden = true;
+}
+function stopTask(task) {
+  task.stop?.();
+  task.worker?.terminate();
+  task.reject?.(Error("已取消转录。"));
+  speechTask = null;
+  setSpeechBusy(false);
+}
+$("stop-speech").onclick = () => {
+  if (speechTask) stopTask(speechTask);
+  message("已取消，原草稿已保留。");
+};
+function statusSpeech(text) {
+  $("speech-info").textContent = text;
+}
+function runSpeechWorker(task, data) {
+  if (speechTask !== task) throw Error("已取消");
+  const worker = task.worker = new Worker("./speech-worker.js", {type:"module"});
+  return new Promise((resolve,reject) => {
+    task.reject = reject;
+    worker.onerror = () => reject(Error("无法加载语音组件，请刷新页面或使用本机完整版。"));
+    worker.onmessage = ({data}) => {
+      if (task !== speechTask) return;
+      if (data.status) statusSpeech(data.status);
+      else if (data.error) reject(Error(data.error));
+      else resolve(data.file || data.text);
+    };
+    worker.postMessage(data, data.audio ? [data.audio.buffer] : []);
+  }).finally(() => {
+    worker.terminate();
+    task.worker = task.reject = null;
+  });
+}
+async function monoAudio(file) {
+  if (!file.size || file.size > audioLimit) throw Error("请选择 60 MB 以内的音视频文件。");
+  let decoded;
+  try {
+    decoded = await new OfflineAudioContext(1,1,16000).decodeAudioData(await file.arrayBuffer());
+  } catch {
+    throw Error("浏览器无法解码该文件，请改用 MP3、WAV 或使用本机版。");
+  }
+  if (decoded.duration > 602) throw Error("音频超过 10 分钟，请分段处理或使用本机版。");
+  const audio = new Float32Array(decoded.length);
+  for (let c=0;c<decoded.numberOfChannels;c++) {
+    const channel = decoded.getChannelData(c);
+    for (let i=0;i<audio.length;i++) audio[i] += channel[i] / decoded.numberOfChannels;
+  }
+  if (!audio.some(v => Math.abs(v) > 0.001)) throw Error("没有检测到声音，请检查音量和音频共享选项。");
+  return audio;
+}
+async function transcribeHere({file, url, record} = {}) {
+  if (speechTask) return;
+  if (location.protocol === "file:") return message("离线单页不含语音模型，请打开在线版或本机版。",true);
+  const previous = $("body").value.trim();
+  if (previous && !confirm("将识别结果追加到当前正文末尾？")) return;
+  readVersion++;
+  const task = speechTask = {};
+  setSpeechBusy(true);
+  message("");
+  try {
+    if (record) {
+      statusSpeech("请选择视频标签页并分享音频…");
+      file = await recordTab(stop => {
+        if (task !== speechTask) return stop();
+        task.stop = stop;
+        statusSpeech("正在录音，请播放视频。10 分钟后自动停止。");
+        $("finish-recording").hidden = false;
+        $("finish-recording").onclick = stop;
+      });
+      if (task !== speechTask) return;
+      $("finish-recording").hidden = true;
+    }
+    if (url) {
+      const parsed = new URL(url);
+      const text = directKind(parsed) === "text";
+      statusSpeech("正在读取文件链接…");
+      const blob = await runSpeechWorker(task, {url, limit:text ? 2097152 : audioLimit});
+      if (task !== speechTask) return;
+      file = new File([blob],parsed.pathname.split("/").pop());
+      $("url").value = url;
+      if (text) {
+        mode("note");
+        await loadFile(file,true);
+        return;
+      }
+    }
+    statusSpeech("正在读取声音…");
+    const audio = await monoAudio(file);
+    if (task !== speechTask) return;
+    statusSpeech("正在加载本地语音模型，首次约 52 MB…");
+    const text = await runSpeechWorker(task,{audio});
+    if (task !== speechTask) return;
+    const combined = [previous,text].filter(Boolean).join("\n\n");
+    if (combined.length > 100000) throw Error("追加后超过 10 万字，请先保存原草稿。");
+    if (!$("title").value && !record) $("title").value = file.name.replace(/\.[^.]+$/, "").slice(0,160);
+    if ($("url").value.trim()) $("url").value = extractShareUrl($("url").value);
+    $("body").value = combined;
+    mode("note");
+    count();
+    message("转录完成。请核对文字，确认后点击「" + $("save").textContent + "」。");
+  } catch (error) {
+    if (task === speechTask) message(error.message,true);
+  } finally {
+    if (task === speechTask) stopTask(task);
+  }
+}
+$("record-tab").hidden = !canRecordTab() || location.protocol === "file:";
+if ($("record-tab").hidden) $("record-help").textContent = location.protocol === "file:" ?
+  "离线单页请搭配本机版使用。在线版支持浏览器语音转录。" :
+  "可直接选择音视频文件转录中文，首次加载约 52 MB。录制标签页声音请用电脑端 Chrome 或 Edge。";
+$("record-tab").onclick = () => transcribeHere({record:true});
+$("pick-media").onclick = () => $("file").click();
 let db, editing = null, currentMode = "link", notes = [], visible = 10, readVersion = 0, answerVersion = 0;
 const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("ai-box-web-v1") : null;
 
@@ -1651,7 +1828,7 @@ async function refresh(notify = false) {
   resetAnswer();
   render();
 }
-const URL_IN_TEXT = /https?:\/\/[^\s\u4e00-\u9fff\[\]()（）【】<>"']+/i;
+const URL_IN_TEXT = /https?:\/\/[^\s【】<>“”‘’"'，。！？、；（）]+/i;
 const PLATFORM_RULES = [
   { match: /(^|\.)bilibili\.com$|(^|\.)b23\.tv$/i, label: "Bilibili", auto: true, note: "支持字幕优先与本地 ASR 语音转录" },
   { match: /(^|\.)xiaohongshu\.com$|(^|\.)xhslink\.(com|cn)$|(^|\.)xhs\.cn$/i, label: "小红书", auto: true, note: "支持本机独立浏览器读取与视频/图文转录" },
@@ -1665,29 +1842,44 @@ function extractShareUrl(raw) {
   const text = (raw || "").trim();
   if (!text) return "";
   const hit = text.match(URL_IN_TEXT);
-  return hit ? hit[0].replace(/[。，,、;；]+$/, "") : text;
+  if (!hit) return text;
+  const link = hit[0].replace(/[。，,、;；]+$/, "");
+  return link.includes("(") ? link : link.replace(/\)+$/, "");
 }
 
 function updateLinkDetect() {
   const raw = $("url").value.trim();
   const chip = $("link-chip");
   const hint = $("link-hint");
+  $("browser-tools").hidden = !!editing;
+  $("play-source").hidden = true;
+  if (!editing) $("save").textContent = "本机读取并转录";
   if (!raw) {
     chip.textContent = "自动识别内容来源";
     chip.className = "detect-chip";
-    hint.textContent = "支持 Bilibili · 小红书 · 抖音 · YouTube（粘贴分享文案自动提取链接）";
+    hint.textContent = "平台链接用本机版自动采集，也可在这里录制标签页声音。音视频和字幕直链可直接读取。";
     return;
   }
   const extracted = extractShareUrl(raw);
   try {
-    const parsed = new URL(extracted);
+    const parsed = new URL(validUrl(extracted));
     if (!/^https?:$/i.test(parsed.protocol)) throw Error("protocol");
     const host = parsed.hostname.toLowerCase();
     const rule = PLATFORM_RULES.find(item => item.match.test(host));
+    const kind = directKind(parsed);
+    if (kind && !editing) {
+      chip.textContent = kind === "text" ? "字幕或文本直链" : "音视频直链";
+      chip.className = "detect-chip detect-chip--supported";
+      hint.textContent = "需要来源网站允许跨域读取。文件在浏览器内处理。";
+      $("save").textContent = kind === "text" ? "读取原文" : "读取并转录";
+      return;
+    }
     if (rule) {
+      $("play-source").hidden = false;
+      $("play-source").href = parsed.href;
       chip.textContent = "已识别 · " + rule.label;
       chip.className = "detect-chip " + (rule.auto ? "detect-chip--supported" : "detect-chip--detected_only");
-      hint.textContent = rule.note;
+      hint.textContent = rule.auto ? "已安装本机版可自动读取。也可打开原视频，返回这里录制标签页声音。" : rule.note;
     } else {
       chip.textContent = "已识别 · Web (" + host + ")";
       chip.className = "detect-chip detect-chip--detected_only";
@@ -1791,6 +1983,10 @@ $("editor").onsubmit = async event => {
     try {
       const url = validUrl(raw);
       if (!url) throw Error("请先粘贴需要读取和转录的链接或分享文案。");
+      const parsed = new URL(url);
+      if (directKind(parsed)) return transcribeHere({url});
+      if (!PLATFORM_RULES.some(rule => rule.auto && rule.match.test(parsed.hostname)))
+        throw Error("暂不支持自动采集这个网页。可录制标签页声音、选择文件或仅保存书签。");
       launchTranscribe(url, raw);
     } catch (err) {
       message(err.message, true);
@@ -1802,6 +1998,7 @@ $("editor").onsubmit = async event => {
 };
 
 function edit(note) {
+  if (speechTask) return message("请先完成或取消转录。",true);
   if (($("body").value || $("url").value || $("title").value || $("tags").value) &&
       !confirm("放弃当前草稿，编辑这条笔记？")) return;
   editing = note.id;
@@ -1913,8 +2110,7 @@ function launchTranscribe(url, raw) {
     if (pending?.tab !== tab) return;
     pending = null;
     $("desktop").open = true;
-    $("desktop").scrollIntoView();
-    message("未连接到本机转录服务（" + origin + "）。请先在本机双击 start_ai_learning_box.bat 后重试，或点击「仅保存书签」。", true);
+    message("未连接到本机转录服务（" + origin + "）。请先在本机双击 start_ai_learning_box.bat 后重试，或直接录制标签页声音。", true);
   }, 8000);
 }
 
@@ -1922,9 +2118,9 @@ window.addEventListener("message", event => {
   if (!pending || event.origin !== pending.origin || event.source !== pending.tab ||
       event.data?.kind !== "learning-box-ready") return;
   if (pending.kind === "transcribe") {
-    pending.tab.postMessage({kind:"learning-box-transcribe", url: pending.url, raw: pending.raw}, pending.origin);
+    pending.tab.postMessage({kind:"learning-box-transcribe", url: pending.url}, pending.origin);
     pending = null;
-    message("已转交给本机完整版，正在新窗口读取并转录链接。");
+    message("已交给本机版。请在新窗口确认链接并点击「开始收录」。");
     return;
   }
   const {title, body, url} = pending.note;
@@ -1956,8 +2152,16 @@ function card(note) {
     const link = el("a", "打开来源", "plain");
     link.href = note.url; link.target = "_blank"; link.rel = "noreferrer";
     actions.append(link);
-    if (desktopAllowed) {
-      actions.append(button("链接转录", () => launchTranscribe(note.url, note.url)));
+    if (directKind(new URL(note.url)) || (desktopAllowed && PLATFORM_RULES.some(r => r.auto && r.match.test(new URL(note.url).hostname)))) {
+      actions.append(button("链接转录", () => {
+        if (speechTask) return;
+        if (!directKind(new URL(note.url))) return launchTranscribe(note.url, note.url);
+        if (editing || $("url").value || $("body").value) return message("请先保存或清空当前草稿。",true);
+        $("url").value = note.url;
+        mode("link");
+        $("editor").scrollIntoView();
+        transcribeHere({url:note.url});
+      }));
     }
   }
   if (note.notion) {
@@ -2051,8 +2255,12 @@ $("lookup").onsubmit = async event => {
 };
 
 
-async function loadFile(file) {
-  if (!file) return;
+async function loadFile(file, append = false) {
+  if (!file || (speechTask && !append)) return;
+  if (mediaName(file.name)) {
+    $("file").value = "";
+    return transcribeHere({file});
+  }
   const version = ++readVersion;
   $("file").value = "";
   if (!/\.(txt|md|srt|vtt)$/i.test(file.name) || file.size > 2*1024*1024) {
@@ -2064,8 +2272,10 @@ async function loadFile(file) {
     if (version !== readVersion) return;
     if (/\.(srt|vtt)$/i.test(file.name)) text = text.split(/\r?\n/)
       .filter(line => !/^(WEBVTT|\d+\s*$)|-->/.test(line)).join("\n").replace(/\n{2,}/g,"\n");
+    if (append && previous.trim() && text.trim()) text = previous.trim() + "\n\n" + text;
     if (!text.trim() || text.length > 100000) { message("文件内容为空或超过 10 万字。", true); return; }
-    if (previous !== $("body").value || (previous && !confirm("用该文件替换编辑框中的正文？"))) return;
+    if (previous !== $("body").value || (!append && previous && !confirm("用该文件替换编辑框中的正文？"))) return;
+    if (currentMode === "link") mode("note");
     $("body").value = text;
     if (!$("title").value) $("title").value = file.name.replace(/\.[^.]+$/, "").slice(0,160);
     count(); message("文件已读取，确认后点击收录。");

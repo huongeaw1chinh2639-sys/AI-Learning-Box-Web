@@ -17,6 +17,7 @@ function message(text, error = false) {
   $("message").textContent = text;
   $("message").classList.toggle("error", error);
 }
+// INCLUDE_SPEECH
 let db, editing = null, currentMode = "link", notes = [], visible = 10, readVersion = 0, answerVersion = 0;
 const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("ai-box-web-v1") : null;
 
@@ -43,7 +44,7 @@ async function refresh(notify = false) {
   resetAnswer();
   render();
 }
-const URL_IN_TEXT = /https?:\/\/[^\s\u4e00-\u9fff\[\]()（）【】<>"']+/i;
+const URL_IN_TEXT = /https?:\/\/[^\s【】<>“”‘’"'，。！？、；（）]+/i;
 const PLATFORM_RULES = [
   { match: /(^|\.)bilibili\.com$|(^|\.)b23\.tv$/i, label: "Bilibili", auto: true, note: "支持字幕优先与本地 ASR 语音转录" },
   { match: /(^|\.)xiaohongshu\.com$|(^|\.)xhslink\.(com|cn)$|(^|\.)xhs\.cn$/i, label: "小红书", auto: true, note: "支持本机独立浏览器读取与视频/图文转录" },
@@ -57,29 +58,44 @@ function extractShareUrl(raw) {
   const text = (raw || "").trim();
   if (!text) return "";
   const hit = text.match(URL_IN_TEXT);
-  return hit ? hit[0].replace(/[。，,、;；]+$/, "") : text;
+  if (!hit) return text;
+  const link = hit[0].replace(/[。，,、;；]+$/, "");
+  return link.includes("(") ? link : link.replace(/\)+$/, "");
 }
 
 function updateLinkDetect() {
   const raw = $("url").value.trim();
   const chip = $("link-chip");
   const hint = $("link-hint");
+  $("browser-tools").hidden = !!editing;
+  $("play-source").hidden = true;
+  if (!editing) $("save").textContent = "本机读取并转录";
   if (!raw) {
     chip.textContent = "自动识别内容来源";
     chip.className = "detect-chip";
-    hint.textContent = "支持 Bilibili · 小红书 · 抖音 · YouTube（粘贴分享文案自动提取链接）";
+    hint.textContent = "平台链接用本机版自动采集，也可在这里录制标签页声音。音视频和字幕直链可直接读取。";
     return;
   }
   const extracted = extractShareUrl(raw);
   try {
-    const parsed = new URL(extracted);
+    const parsed = new URL(validUrl(extracted));
     if (!/^https?:$/i.test(parsed.protocol)) throw Error("protocol");
     const host = parsed.hostname.toLowerCase();
     const rule = PLATFORM_RULES.find(item => item.match.test(host));
+    const kind = directKind(parsed);
+    if (kind && !editing) {
+      chip.textContent = kind === "text" ? "字幕或文本直链" : "音视频直链";
+      chip.className = "detect-chip detect-chip--supported";
+      hint.textContent = "需要来源网站允许跨域读取。文件在浏览器内处理。";
+      $("save").textContent = kind === "text" ? "读取原文" : "读取并转录";
+      return;
+    }
     if (rule) {
+      $("play-source").hidden = false;
+      $("play-source").href = parsed.href;
       chip.textContent = "已识别 · " + rule.label;
       chip.className = "detect-chip " + (rule.auto ? "detect-chip--supported" : "detect-chip--detected_only");
-      hint.textContent = rule.note;
+      hint.textContent = rule.auto ? "已安装本机版可自动读取。也可打开原视频，返回这里录制标签页声音。" : rule.note;
     } else {
       chip.textContent = "已识别 · Web (" + host + ")";
       chip.className = "detect-chip detect-chip--detected_only";
@@ -183,6 +199,10 @@ $("editor").onsubmit = async event => {
     try {
       const url = validUrl(raw);
       if (!url) throw Error("请先粘贴需要读取和转录的链接或分享文案。");
+      const parsed = new URL(url);
+      if (directKind(parsed)) return transcribeHere({url});
+      if (!PLATFORM_RULES.some(rule => rule.auto && rule.match.test(parsed.hostname)))
+        throw Error("暂不支持自动采集这个网页。可录制标签页声音、选择文件或仅保存书签。");
       launchTranscribe(url, raw);
     } catch (err) {
       message(err.message, true);
@@ -194,6 +214,7 @@ $("editor").onsubmit = async event => {
 };
 
 function edit(note) {
+  if (speechTask) return message("请先完成或取消转录。",true);
   if (($("body").value || $("url").value || $("title").value || $("tags").value) &&
       !confirm("放弃当前草稿，编辑这条笔记？")) return;
   editing = note.id;
@@ -305,8 +326,7 @@ function launchTranscribe(url, raw) {
     if (pending?.tab !== tab) return;
     pending = null;
     $("desktop").open = true;
-    $("desktop").scrollIntoView();
-    message("未连接到本机转录服务（" + origin + "）。请先在本机双击 start_ai_learning_box.bat 后重试，或点击「仅保存书签」。", true);
+    message("未连接到本机转录服务（" + origin + "）。请先在本机双击 start_ai_learning_box.bat 后重试，或直接录制标签页声音。", true);
   }, 8000);
 }
 
@@ -314,9 +334,9 @@ window.addEventListener("message", event => {
   if (!pending || event.origin !== pending.origin || event.source !== pending.tab ||
       event.data?.kind !== "learning-box-ready") return;
   if (pending.kind === "transcribe") {
-    pending.tab.postMessage({kind:"learning-box-transcribe", url: pending.url, raw: pending.raw}, pending.origin);
+    pending.tab.postMessage({kind:"learning-box-transcribe", url: pending.url}, pending.origin);
     pending = null;
-    message("已转交给本机完整版，正在新窗口读取并转录链接。");
+    message("已交给本机版。请在新窗口确认链接并点击「开始收录」。");
     return;
   }
   const {title, body, url} = pending.note;
@@ -348,8 +368,16 @@ function card(note) {
     const link = el("a", "打开来源", "plain");
     link.href = note.url; link.target = "_blank"; link.rel = "noreferrer";
     actions.append(link);
-    if (desktopAllowed) {
-      actions.append(button("链接转录", () => launchTranscribe(note.url, note.url)));
+    if (directKind(new URL(note.url)) || (desktopAllowed && PLATFORM_RULES.some(r => r.auto && r.match.test(new URL(note.url).hostname)))) {
+      actions.append(button("链接转录", () => {
+        if (speechTask) return;
+        if (!directKind(new URL(note.url))) return launchTranscribe(note.url, note.url);
+        if (editing || $("url").value || $("body").value) return message("请先保存或清空当前草稿。",true);
+        $("url").value = note.url;
+        mode("link");
+        $("editor").scrollIntoView();
+        transcribeHere({url:note.url});
+      }));
     }
   }
   if (note.notion) {
@@ -443,8 +471,12 @@ $("lookup").onsubmit = async event => {
 };
 
 
-async function loadFile(file) {
-  if (!file) return;
+async function loadFile(file, append = false) {
+  if (!file || (speechTask && !append)) return;
+  if (mediaName(file.name)) {
+    $("file").value = "";
+    return transcribeHere({file});
+  }
   const version = ++readVersion;
   $("file").value = "";
   if (!/\.(txt|md|srt|vtt)$/i.test(file.name) || file.size > 2*1024*1024) {
@@ -456,8 +488,10 @@ async function loadFile(file) {
     if (version !== readVersion) return;
     if (/\.(srt|vtt)$/i.test(file.name)) text = text.split(/\r?\n/)
       .filter(line => !/^(WEBVTT|\d+\s*$)|-->/.test(line)).join("\n").replace(/\n{2,}/g,"\n");
+    if (append && previous.trim() && text.trim()) text = previous.trim() + "\n\n" + text;
     if (!text.trim() || text.length > 100000) { message("文件内容为空或超过 10 万字。", true); return; }
-    if (previous !== $("body").value || (previous && !confirm("用该文件替换编辑框中的正文？"))) return;
+    if (previous !== $("body").value || (!append && previous && !confirm("用该文件替换编辑框中的正文？"))) return;
+    if (currentMode === "link") mode("note");
     $("body").value = text;
     if (!$("title").value) $("title").value = file.name.replace(/\.[^.]+$/, "").slice(0,160);
     count(); message("文件已读取，确认后点击收录。");

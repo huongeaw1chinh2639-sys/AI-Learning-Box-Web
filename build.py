@@ -22,6 +22,7 @@ def build():
     css = "\n".join(line.strip() for line in css.splitlines() if line.strip())
     study = read("study.js").replace("export function ", "function ")
     js = study + "\n" + read("web.js").removeprefix('import {study, retrieve} from "./study.js";')
+    js = js.replace("// INCLUDE_SPEECH", read("speech.js"))
     js += """
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("./sw.js").catch(() => {});

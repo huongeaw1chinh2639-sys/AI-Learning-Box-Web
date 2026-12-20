@@ -69,3 +69,10 @@ footer {text-align:center;font-size:13px;color:var(--text-secondary)}
   .mode-switch {gap:2px}
   .topbar {gap:8px}
 }
+
+#browser-tools {background:var(--accent-softer);padding:12px 16px;border-radius:14px}
+#record-help {margin:8px 0 0;font-size:13px;line-height:1.65}
+#speech-status {margin-top:16px;color:var(--accent-deep)}
+#speech-info {flex:1 1 220px}
+#link-hint, #link-chip, #message {overflow-wrap:anywhere}
+#file {min-width:0}

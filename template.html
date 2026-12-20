@@ -85,12 +85,12 @@
             <fieldset id="fields">
               <div id="upload" hidden>
                 <label class="dropzone" id="drop">
-                  <strong>拖入笔记或字幕，也可以点击选取文件</strong>
-                  <span class="muted">TXT · Markdown · SRT · VTT，UTF-8 编码，最大 2 MB</span>
-                  <input id="file" type="file" accept=".txt,.md,.srt,.vtt">
+                  <strong>拖入音视频、笔记或字幕，或点击选取文件</strong>
+                  <span class="muted">文本或字幕最大 2 MB · 音视频最大 60 MB、10 分钟</span>
+                  <input id="file" type="file" accept=".txt,.md,.srt,.vtt,.mp3,.wav,.m4a,.aac,.ogg,.mp4,.webm,.mov,.flac">
                 </label>
                 <div class="upload-media-hint">
-                  <span class="muted">需要转录本地视频 / 音频或识别图片文字？</span>
+                  <span class="muted">中文语音在浏览器中转写，首次加载约 52 MB。长视频和图片请用本机版。</span>
                   <button type="button" class="plain" id="upload-media">打开本机音视频转录</button>
                 </div>
               </div>
@@ -103,14 +103,14 @@
                   <span class="detect-chip" id="link-chip">自动识别内容来源</span>
                   <span class="muted" id="link-hint">支持 Bilibili · 小红书 · 抖音 · YouTube（粘贴分享文案自动提取链接）</span>
                 </div>
-                <ul class="platform-chips" id="link-platforms" aria-label="支持的平台">
-                  <li class="chip">Bilibili</li>
-                  <li class="chip">小红书</li>
-                  <li class="chip">抖音</li>
-                  <li class="chip">YouTube</li>
-                  <li class="chip">公众号</li>
-                  <li class="chip">Web</li>
-                </ul>
+                <div id="browser-tools">
+                  <div class="bar">
+                    <a id="play-source" class="plain" target="_blank" rel="noreferrer" hidden>打开原视频 ↗</a>
+                    <button type="button" class="button-secondary" id="record-tab" hidden>录制标签页声音</button>
+                    <button type="button" class="plain" id="pick-media">选择音视频文件</button>
+                  </div>
+                  <p class="muted" id="record-help">无需安装。请选择有权转录的视频标签页并勾选「分享标签页音频」。中文转写在本设备完成，首次加载约 52 MB，最长 10 分钟。</p>
+                </div>
               </div>
               <textarea class="text-area" id="body" rows="2" maxlength="100000" aria-label="正文" placeholder="可补充备注或正文（仅保存书签时填写；直接转录链接可留空）"></textarea>
               <div class="bar">
@@ -122,11 +122,16 @@
               </div>
             </fieldset>
           </form>
+          <div class="bar" id="speech-status" hidden>
+            <span id="speech-info" role="status"></span>
+            <button type="button" class="button-secondary" id="finish-recording" hidden>停止并转录</button>
+            <button type="button" class="plain" id="stop-speech">取消</button>
+          </div>
           <p id="message" role="status"></p>
           <details id="desktop">
             <summary>本机完整版设置（链接转录 / 音视频 ASR / Notion 同步）</summary>
-            <p>公开网页为纯静态版，链接抓取、音视频语音转录和 Notion 同步由你电脑上的本机服务执行。首次使用请先双击 <code>start_ai_learning_box.bat</code> 启动本机服务。</p>
-            <p>在「链接转录」粘贴分享链接并点击「开始链接转录」后，会自动转交给本机版进入转录流程；也可以在下方笔记中点击「同步至 Notion」（单条上限 2 万字）。</p>
+            <p>平台链接自动采集、长视频转录和 Notion 同步需要本机版。已安装的用户请先双击 <code>start_ai_learning_box.bat</code> 启动本机服务。</p>
+            <p>粘贴分享链接后，点击「本机读取并转录」，再在新窗口确认「开始收录」。本机版会调用已配置的 AI 服务，校验通过后同步至 Notion。</p>
             <label><input id="enable-desktop" type="checkbox"> 在笔记上显示「同步至 Notion」按钮</label>
             <div class="bar">
               <label>本机端口 <input type="number" min="8765" max="8775" value="8766" id="port"></label>
@@ -160,7 +165,7 @@
       </main>
       <footer>
         <p>笔记保存在当前浏览器中，分享网址不会分享笔记。共用设备请使用独立浏览器配置，换设备或清除数据前请导出备份。</p>
-        <p>视频转写、图片识别、平台采集和 Notion 同步需使用本机完整版。</p>
+        <p>平台自动采集、图片识别和 Notion 同步需使用本机完整版。</p>
       </footer>
     </div>
     <script type="module" src="./web.js"></script>
